@@ -80,6 +80,11 @@
       <div class="name">não conectada</div>
       <button class="connect">Conectar</button>
       <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
+      <label class="chk">Ordem
+        <select id="order" style="font:inherit;font-size:13px;color:var(--text);background:#0f0b1f;border:1px solid var(--line);border-radius:8px;padding:4px">
+          <option>RGB</option><option>RBG</option><option>GRB</option><option>GBR</option><option>BRG</option><option>BGR</option>
+        </select>
+      </label>
     </div>
   </section>
 
@@ -126,7 +131,7 @@
     <input type="range" id="speed" min="0" max="100" value="50">
   </section>
 
-  <p class="hint">Feche o Lotus Lantern antes de conectar a fita: ela aceita só uma conexão Bluetooth por vez.<br>Desmarque "Controlar" para mexer em uma luz só. Efeitos funcionam só na fita.</p>
+  <p class="hint">Feche o Lotus Lantern antes de conectar a fita: ela aceita só uma conexão Bluetooth por vez.<br>Desmarque "Controlar" para mexer em uma luz só.<br>Cor errada na fita? Troque a "Ordem" até o azul ficar azul e o verde ficar verde.</p>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -158,7 +163,8 @@ function toast(msg, err) {
 }
 
 // ---------- estado salvo ----------
-const state = { color: '#7c3aed', bright: 80, speed: 50, effect: null };
+// order: como a fita lê os 3 bytes de cor (a sua mostrava vermelho no azul → BGR)
+const state = { color: '#7c3aed', bright: 80, speed: 50, effect: null, order: 'BGR' };
 try { Object.assign(state, JSON.parse(localStorage.getItem('luz-state') || '{}')); } catch (e) {}
 function save() { try { localStorage.setItem('luz-state', JSON.stringify(state)); } catch (e) {} }
 
@@ -166,7 +172,11 @@ function save() { try { localStorage.setItem('luz-state', JSON.stringify(state))
 const cmd = {
   power: (on, v) => on ? [0x7e, v, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00, 0xef]
                        : [0x7e, v, 0x04, 0x00, 0x00, 0x00, 0xff, 0x00, 0xef],
-  color: (r, g, b) => [0x7e, 0x00, 0x05, 0x03, r, g, b, 0x00, 0xef],
+  color: (r, g, b) => {
+    const v = { R: r, G: g, B: b };
+    const [c1, c2, c3] = (state.order || 'RGB').split('').map(k => v[k]);
+    return [0x7e, 0x00, 0x05, 0x03, c1, c2, c3, 0x00, 0xef];
+  },
   bright: p => [0x7e, 0x00, 0x01, p, 0x00, 0x00, 0x00, 0x00, 0xef],
   effect: m => [0x7e, 0x00, 0x03, m, 0x03, 0x00, 0x00, 0x00, 0xef],
   speed: s => [0x7e, 0x00, 0x02, s, 0x00, 0x00, 0x00, 0x00, 0xef]
@@ -360,14 +370,37 @@ class TuyaLight {
     }
   }
   power(on) {
-    if (on) this.sendColor();
-    else { this.pending.clear(); this.queue([{ code: 'switch_led', value: false }]); }
+    if (on) { state.effect !== null ? this.effect(state.effect) : this.sendColor(); }
+    else { this.stopFx(); this.pending.clear(); this.queue([{ code: 'switch_led', value: false }]); }
   }
-  color() { this.sendColor(); }
-  bright() { this.sendColor(); }
-  effect() {}   // efeitos são só da fita
-  speed() {}
+  color() { this.stopFx(); this.sendColor(); }
+  bright() { if (!this.fxTimer) this.sendColor(); }   // no efeito, o brilho entra na próxima troca
+  // a lâmpada não tem efeitos prontos: o app troca a cor dela num ritmo seguro pra Tuya
+  effect(code) {
+    this.stopFx();
+    if (code === null || !this.ok) return;
+    const fx = LAMP_FX[code] || LAMP_FX[0x88];
+    let i = 0;
+    const tick = () => {
+      const v = Math.max(10, state.bright * 10);
+      if (fx === 'blink') {
+        this.queue([{ code: 'switch_led', value: i++ % 2 === 0 }]);
+        if (i === 1) this.sendColor();
+      } else {
+        const { h, s } = hexToHS(fx[i++ % fx.length]);
+        this.queue([{ code: 'switch_led', value: true }, { code: 'work_mode', value: 'colour' }, { code: 'colour_data_v2', value: { h, s, v } }]);
+      }
+      // velocidade 0% = 4 s por cor, 100% = 1,2 s (mais rápido que isso a Tuya trava)
+      this.fxTimer = setTimeout(tick, Math.round(4000 - state.speed * 28));
+    };
+    tick();
+  }
+  stopFx() { clearTimeout(this.fxTimer); this.fxTimer = null; }
+  speed() {}   // o próximo passo do efeito já usa a velocidade nova
 }
+const RGB3 = ['#ff0000', '#00ff00', '#0000ff'];
+const RGB7 = ['#ff0000', '#ff6a00', '#ffd000', '#00ff00', '#00e5ff', '#0000ff', '#ff00ff'];
+const LAMP_FX = { 0x87: RGB3, 0x88: RGB7, 0x89: RGB3, 0x8a: RGB7, 0x95: 'blink' };
 
 const lights = [new TuyaLight($('dev-0'), 'Lâmpada'), new Light($('dev-1'), 'Fita LED')];
 // alvo: null = as marcadas em "Controlar"; 0 = lâmpada; 1 = fita
@@ -491,6 +524,11 @@ if (SR) {
 applyColorUI(); markFx();
 $('bright').value = state.bright; $('brv').textContent = state.bright + '%';
 $('speed').value = state.speed; $('spv').textContent = state.speed + '%';
+$('order').value = state.order;
+$('order').onchange = e => {
+  state.order = e.target.value; save();
+  lights[1].color(state.color);   // reenvia pra você ver na hora se acertou
+};
 
 const banner = $('banner');
 if (!navigator.bluetooth) {

@@ -49,6 +49,15 @@
   details.more[open] summary{color:var(--text)}
   details.more .body{display:flex;flex-direction:column;gap:10px;padding:10px 2px 0}
   .sel{font:inherit;font-size:13px;color:var(--text);background:#0f0b1f;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+  .blist{display:flex;flex-direction:column;gap:8px}
+  .blist:empty{display:none}
+  .bdev{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:#0f0b1f;text-align:left;width:100%}
+  .bdev .ic{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 25%,transparent);color:var(--c)}
+  .bdev .ic svg{width:18px;height:18px}
+  .bdev .nm{flex:1;min-width:0;font-weight:600}
+  .bdev .nm small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+  .bdev .go{font-size:13px;color:var(--c);font-weight:600}
+  .bdev.cur{border-color:var(--c)}
   .voice-card{display:flex;flex-direction:column;gap:12px}
   .help{font-size:13px;color:var(--muted);line-height:1.5}
   .help b{color:var(--text);font-weight:600}
@@ -151,8 +160,9 @@
 
   <section class="card cfg" id="bcfg" hidden>
     <div class="label"><span>Fita LED (Bluetooth)</span><span id="bstat">não conectada</span></div>
-    <div class="help">Feche o <b>Lotus Lantern</b> antes: a fita aceita só uma conexão por vez. Na lista, escolha o <b>ELK-BLEDOM</b> e toque em <b>Parear</b>.</div>
-    <button id="bscan">Procurar fita</button>
+    <div class="blist" id="blist"></div>
+    <div class="help" id="bhelp">Feche o <b>Lotus Lantern</b> antes: a fita aceita só uma conexão por vez. Na 1ª vez o Chrome abre a lista dele: escolha o <b>ELK-BLEDOM</b> e toque em <b>Parear</b>. Depois ela fica salva aqui.</div>
+    <button id="bscan">Adicionar fita</button>
     <div class="acts">
       <button id="ball">Mostrar todos</button>
       <button id="boff">Desconectar</button>
@@ -292,12 +302,58 @@ class Light {
     $('bscan').onclick = () => this.connect(false);
     $('ball').onclick = () => this.connect(true);
     $('boff').onclick = () => this.disconnect();
+    this.saved = [];
+    this.refreshSaved(true);
+  }
+  // fitas que você já autorizou: o Chrome deixa reconectar sem abrir a lista dele
+  async refreshSaved(auto) {
+    if (!navigator.bluetooth) return;
+    if (!navigator.bluetooth.getDevices) {
+      $('bhelp').insertAdjacentHTML('beforeend', '<br><br>Pra fita ficar salva aqui, abra <b>chrome://flags</b>, procure <b>"Web Bluetooth new permissions backend"</b>, deixe em <b>Enabled</b> e reinicie o Chrome.');
+      return;
+    }
+    try { this.saved = await navigator.bluetooth.getDevices(); } catch (e) { return; }
+    this.renderSaved();
+    const last = localStorage.getItem('luz-fita');
+    const d = this.saved.find(x => x.id === last) || (this.saved.length === 1 && this.saved[0]);
+    if (auto && d && !this.char) this.use_(d, true);
+  }
+  renderSaved() {
+    const box = $('blist'); box.innerHTML = '';
+    this.saved.forEach(d => {
+      const cur = this.device && this.device.id === d.id && this.char;
+      const b = document.createElement('button');
+      b.className = 'bdev' + (cur ? ' cur' : '');
+      b.innerHTML = '<span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17"/></svg></span>' +
+        '<span class="nm"></span><span class="go">' + (cur ? 'conectada' : 'Conectar') + '</span>';
+      b.querySelector('.nm').innerHTML = '<span></span><small>' + (cur ? 'em uso agora' : 'salva neste celular') + '</small>';
+      b.querySelector('.nm span').textContent = d.name || 'Fita sem nome';
+      b.onclick = () => cur ? null : this.use_(d, false);
+      box.appendChild(b);
+    });
+    $('bscan').textContent = this.saved.length ? 'Adicionar outra fita' : 'Adicionar fita';
+  }
+  async use_(device, quiet) {
+    if (this.device && this.device !== device && this.device.gatt.connected) this.device.gatt.disconnect();
+    if (this.device !== device) {
+      this.device = device;
+      device.addEventListener('gattserverdisconnected', () => this.lost());
+    }
+    try {
+      await this.open();
+      localStorage.setItem('luz-fita', device.id);
+      $('bcfg').hidden = true; toast(this.label + ' conectada!');
+    } catch (e) {
+      this.ui('off', quiet ? 'toque em Configurar' : 'falhou, tente de novo');
+      if (!quiet) toast(e.message, true);
+    }
+    this.renderSaved();
   }
   disconnect() {
     if (!this.device) return;
     this.manual = true; this.char = null;
     try { this.device.gatt.disconnect(); } catch (e) {}
-    this.ui('off', 'desconectada'); toast('Fita desconectada');
+    this.ui('off', 'desconectada'); toast('Fita desconectada'); this.renderSaved();
   }
   get use() { return this.el.querySelector('.use').checked; }
   ui(status, name) {
@@ -306,7 +362,6 @@ class Light {
     if (name !== undefined) this.el.querySelector('.name').textContent = name;
     const st = $('bstat');
     if (st) st.textContent = status === 'on' ? '● conectada' : status === 'wait' ? 'conectando…' : 'não conectada';
-    $('bscan').textContent = status === 'on' ? 'Trocar de fita' : 'Procurar fita';
   }
   async connect(all) {
     let device;
@@ -329,13 +384,8 @@ class Light {
       toast('Essa é a mesma luz que já está na ' + other.label + '! Na lista aparecem dois "ELK-BLEDOM": escolha o outro.', true);
       return;
     }
-    if (this.device && this.device !== device && this.device.gatt.connected) this.device.gatt.disconnect();
-    if (this.device !== device) {
-      this.device = device;
-      device.addEventListener('gattserverdisconnected', () => this.lost());
-    }
-    try { await this.open(); $('bcfg').hidden = true; toast(this.label + ' conectada!'); }
-    catch (e) { this.ui('off', 'falhou, toque em Conectar'); toast(e.message, true); }
+    await this.use_(device, false);
+    this.refreshSaved(false);
   }
   async open() {
     this.ui('wait', 'conectando…');

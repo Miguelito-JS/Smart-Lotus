@@ -23,6 +23,10 @@
   .devices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .dev{display:flex;flex-direction:column;gap:8px;min-width:0}
   .dev .top{display:flex;align-items:center;gap:8px;font-weight:600}
+  .pw{margin-left:auto;width:46px;height:26px;border-radius:13px;padding:0;border:1px solid var(--line);background:#2a2247;position:relative;flex:none;transition:background .2s}
+  .pw i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#9a90c0;transition:transform .2s,background .2s}
+  .pw.on{background:var(--c);border-color:transparent}
+  .pw.on i{transform:translateX(20px);background:#fff}
   .dot{width:9px;height:9px;border-radius:50%;background:#555;flex:none}
   .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
   .dot.wait{background:#eab308}
@@ -95,13 +99,13 @@
 
   <section class="card devices">
     <div class="dev" id="dev-0">
-      <div class="top"><span class="dot"></span>Lâmpada</div>
+      <div class="top"><span class="dot"></span>Lâmpada<button class="pw on" aria-label="Ligar/desligar só esta luz" aria-pressed="true"><i></i></button></div>
       <div class="name">Elgin Wi‑Fi: não configurada</div>
       <button class="connect">Configurar</button>
       <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
     </div>
     <div class="dev" id="dev-1">
-      <div class="top"><span class="dot"></span>Fita LED</div>
+      <div class="top"><span class="dot"></span>Fita LED<button class="pw on" aria-label="Ligar/desligar só esta luz" aria-pressed="true"><i></i></button></div>
       <div class="name">não conectada</div>
       <button class="connect">Conectar</button>
       <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
@@ -462,7 +466,15 @@ function applyColorUI() {
   $('hex').textContent = state.color.toUpperCase();
   document.documentElement.style.setProperty('--c', state.color);
 }
-function setPower(on, t) { each(l => l.power(on), t); }
+function setPower(on, t) {
+  each(l => {
+    l.power(on);
+    const b = l.el.querySelector('.pw');
+    b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  }, t);
+}
+// botãozinho de cada luz: liga/desliga só ela (mesmo com "Controlar" desmarcado)
+lights.forEach((l, i) => l.el.querySelector('.pw').onclick = e => setPower(!e.currentTarget.classList.contains('on'), i));
 function setColor(hex, t) {
   state.color = hex; state.effect = null; markFx(); applyColorUI(); save();
   each(l => l.color(hex), t);

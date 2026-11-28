@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0d0a1a">
 <title>Luz do Quarto</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root{--bg:#0d0a1a;--card:#17122b;--line:#2a2247;--text:#eee9ff;--muted:#9a90c0;--accent:#8b5cf6;--ok:#22c55e;--bad:#ef4444;--c:#7c3aed}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -529,6 +532,8 @@ $('order').onchange = e => {
   state.order = e.target.value; save();
   lights[1].color(state.color);   // reenvia pra você ver na hora se acertou
 };
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 const banner = $('banner');
 if (!navigator.bluetooth) {

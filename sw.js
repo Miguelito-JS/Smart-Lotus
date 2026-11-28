@@ -1,6 +1,6 @@
 // Service worker: deixa o app instalável e abrindo mesmo sem internet.
 // Busca sempre a versão nova primeiro; só usa o cache se estiver offline.
-const CACHE = 'luz-v1';
+const CACHE = 'lotus-v2';
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

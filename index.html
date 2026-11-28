@@ -62,7 +62,7 @@
   .cfg{display:flex;flex-direction:column;gap:10px}
   .cfg[hidden]{display:none}
   .cfg input{font:inherit;font-size:16px;color:var(--text);background:#0f0b1f;border:1px solid var(--line);border-radius:12px;padding:12px}
-  #wsave{background:var(--c);border-color:transparent;color:#fff;font-weight:600}
+  #wsave,#bscan{background:var(--c);border-color:transparent;color:#fff;font-weight:600}
   .voice{display:flex;align-items:center;gap:14px}
   #mic{width:68px;height:68px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c);border:none;color:#fff;padding:0}
   #mic svg{width:30px;height:30px}
@@ -129,7 +129,7 @@
     <div class="dev" id="dev-1">
       <div class="top"><span class="dot"></span>Fita LED<button class="pw on" aria-label="Ligar/desligar só esta luz" aria-pressed="true"><i></i></button></div>
       <div class="name">não conectada</div>
-      <button class="connect">Conectar</button>
+      <button class="connect">Configurar</button>
       <details class="more"><summary>Opções</summary><div class="body">
       <label class="chk"><input type="checkbox" class="use" checked>Controlar junto</label>
       <label class="chk">Ordem
@@ -147,6 +147,16 @@
     <input id="wurl" type="url" placeholder="Link do Worker (https://....workers.dev)" autocomplete="off">
     <input id="wpass" type="password" placeholder="Senha do Worker" autocomplete="off">
     <button id="wsave">Salvar e testar</button>
+  </section>
+
+  <section class="card cfg" id="bcfg" hidden>
+    <div class="label"><span>Fita LED (Bluetooth)</span><span id="bstat">não conectada</span></div>
+    <div class="help">Feche o <b>Lotus Lantern</b> antes: a fita aceita só uma conexão por vez. Na lista, escolha o <b>ELK-BLEDOM</b> e toque em <b>Parear</b>.</div>
+    <button id="bscan">Procurar fita</button>
+    <div class="acts">
+      <button id="ball">Mostrar todos</button>
+      <button id="boff">Desconectar</button>
+    </div>
   </section>
 
   <section class="card voice-card">
@@ -196,7 +206,7 @@
     <input type="range" id="speed" min="0" max="100" value="50">
   </section>
 
-  <p class="hint">Feche o Lotus Lantern antes de conectar a fita: ela aceita só uma conexão Bluetooth por vez.<br>Use o interruptor ao lado do nome para ligar ou desligar uma luz só.<br>Cor errada na fita? Em Opções, troque a "Ordem" até o azul ficar azul e o verde ficar verde.</p>
+  <p class="hint">Use o interruptor ao lado do nome para ligar ou desligar uma luz só.<br>Cor errada na fita? Em Opções, troque a "Ordem" até o azul ficar azul e o verde ficar verde.</p>
 </main>
 
 <div class="toast" id="toast"></div>
@@ -278,20 +288,37 @@ class Light {
   constructor(el, label) {
     this.el = el; this.label = label; this.device = null; this.char = null;
     this.variant = 0x00; this.pending = new Map(); this.busy = false; this.tries = 0;
-    el.querySelector('.connect').onclick = () => this.connect();
+    el.querySelector('.connect').onclick = () => { $('cfg').hidden = true; $('bcfg').hidden = !$('bcfg').hidden; };
+    $('bscan').onclick = () => this.connect(false);
+    $('ball').onclick = () => this.connect(true);
+    $('boff').onclick = () => this.disconnect();
+  }
+  disconnect() {
+    if (!this.device) return;
+    this.manual = true; this.char = null;
+    try { this.device.gatt.disconnect(); } catch (e) {}
+    this.ui('off', 'desconectada'); toast('Fita desconectada');
   }
   get use() { return this.el.querySelector('.use').checked; }
   ui(status, name) {
     const dot = this.el.querySelector('.dot');
     dot.className = 'dot' + (status === 'on' ? ' on' : status === 'wait' ? ' wait' : '');
     if (name !== undefined) this.el.querySelector('.name').textContent = name;
-    this.el.querySelector('.connect').textContent = status === 'on' ? 'Trocar' : 'Conectar';
+    const st = $('bstat');
+    if (st) st.textContent = status === 'on' ? '● conectada' : status === 'wait' ? 'conectando…' : 'não conectada';
+    $('bscan').textContent = status === 'on' ? 'Trocar de fita' : 'Procurar fita';
   }
-  async connect() {
+  async connect(all) {
     let device;
+    const optionalServices = UUIDS.map(u => u.svc);
     try {
-      device = await navigator.bluetooth.requestDevice({
-        acceptAllDevices: true, optionalServices: UUIDS.map(u => u.svc)
+      // por padrão mostra só fitas do Lotus Lantern; "Mostrar todos" lista qualquer Bluetooth
+      device = await navigator.bluetooth.requestDevice(all ? { acceptAllDevices: true, optionalServices } : {
+        filters: [
+          { namePrefix: 'ELK' }, { namePrefix: 'MELK' }, { namePrefix: 'LEDBLE' }, { namePrefix: 'Triones' },
+          { services: [0xfff0] }, { services: [0xffe0] }
+        ],
+        optionalServices
       });
     } catch (e) {
       if (e.name !== 'NotFoundError') toast(e.message, true);   // NotFoundError = cancelou a lista
@@ -307,12 +334,12 @@ class Light {
       this.device = device;
       device.addEventListener('gattserverdisconnected', () => this.lost());
     }
-    try { await this.open(); toast(this.label + ' conectada!'); }
+    try { await this.open(); $('bcfg').hidden = true; toast(this.label + ' conectada!'); }
     catch (e) { this.ui('off', 'falhou, toque em Conectar'); toast(e.message, true); }
   }
   async open() {
     this.ui('wait', 'conectando…');
-    this.opening = true;
+    this.opening = true; this.manual = false;
     let server = null;
     // o Android costuma falhar na 1ª tentativa: tenta até 5 vezes
     for (let i = 0; i < 5 && !server; i++) {
@@ -340,7 +367,7 @@ class Light {
     this.ui('on', this.device.name || 'sem nome');
   }
   async lost() {
-    if (this.opening) return;           // queda durante as tentativas: o open() já cuida
+    if (this.opening || this.manual) return;           // queda durante as tentativas: o open() já cuida
     this.char = null;
     if (this.tries++ < 3) {
       this.ui('wait', 'reconectando…');
@@ -398,7 +425,7 @@ class TuyaLight {
     this.cfg = { url: '', senha: '' };
     try { Object.assign(this.cfg, JSON.parse(localStorage.getItem('luz-tuya') || '{}')); } catch (e) {}
     $('wurl').value = this.cfg.url; $('wpass').value = this.cfg.senha;
-    el.querySelector('.connect').onclick = () => { $('cfg').hidden = !$('cfg').hidden; };
+    el.querySelector('.connect').onclick = () => { $('bcfg').hidden = true; $('cfg').hidden = !$('cfg').hidden; };
     $('wsave').onclick = () => {
       this.cfg = { url: $('wurl').value.trim().replace(/\/+$/, ''), senha: $('wpass').value };
       try { localStorage.setItem('luz-tuya', JSON.stringify(this.cfg)); } catch (e) {}

@@ -309,6 +309,8 @@ class Light {
   async refreshSaved(auto) {
     if (!navigator.bluetooth) return;
     if (!navigator.bluetooth.getDevices) {
+      if ($('bhelp').dataset.flag) return;
+      $('bhelp').dataset.flag = 1;
       $('bhelp').insertAdjacentHTML('beforeend', '<br><br>Pra fita ficar salva aqui, abra <b>chrome://flags</b>, procure <b>"Web Bluetooth new permissions backend"</b>, deixe em <b>Enabled</b> e reinicie o Chrome.');
       return;
     }

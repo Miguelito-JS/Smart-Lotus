@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0a1a">
+<title>Luz do Quarto</title>
+<style>
+  :root{--bg:#0d0a1a;--card:#17122b;--line:#2a2247;--text:#eee9ff;--muted:#9a90c0;--accent:#8b5cf6;--ok:#22c55e;--bad:#ef4444;--c:#7c3aed}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:radial-gradient(120% 60% at 50% -10%,color-mix(in srgb,var(--c) 45%,transparent),transparent 70%),var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:20px 16px calc(28px + env(safe-area-inset-bottom))}
+  main{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+  h1{font-size:22px;margin:4px 0 0}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 6px}
+  .banner{background:#3b1d1d;border:1px solid #7f1d1d;color:#fecaca;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;display:none}
+  .toast{position:fixed;left:16px;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));max-width:460px;margin:0 auto;background:#2a1f4a;border:1px solid #4c3a85;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 10px 30px #0008;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{background:#3b1d1d;border-color:#7f1d1d;color:#fecaca}
+  .card{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:18px;padding:14px}
+  .devices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .dev{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .dev .top{display:flex;align-items:center;gap:8px;font-weight:600}
+  .dot{width:9px;height:9px;border-radius:50%;background:#555;flex:none}
+  .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .dot.wait{background:#eab308}
+  .dev .name{font-size:12px;color:var(--muted);min-height:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  button{font:inherit;color:inherit;border:1px solid var(--line);background:#221a3d;border-radius:12px;padding:10px 12px;cursor:pointer}
+  button:active{transform:scale(.97)}
+  .dev button{font-size:14px}
+  label.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+  label.chk input{accent-color:var(--accent);width:16px;height:16px}
+  .power{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .power button{padding:16px;font-size:17px;font-weight:700}
+  #on{background:var(--c);border-color:transparent;color:#fff}
+  .cfg{display:flex;flex-direction:column;gap:10px}
+  .cfg[hidden]{display:none}
+  .cfg input{font:inherit;font-size:16px;color:var(--text);background:#0f0b1f;border:1px solid var(--line);border-radius:12px;padding:12px}
+  #wsave{background:var(--c);border-color:transparent;color:#fff;font-weight:600}
+  .voice{display:flex;align-items:center;gap:14px}
+  #mic{width:68px;height:68px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--c);border:none;color:#fff;padding:0}
+  #mic svg{width:30px;height:30px}
+  #mic.rec{animation:pulse 1.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 70%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+  @media (prefers-reduced-motion:reduce){#mic.rec{animation:none;outline:3px solid #fff}}
+  .vtext{flex:1;min-width:0}
+  #heard{font-size:16px;font-weight:600;min-height:22px}
+  #vhint{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
+  .row{display:flex;align-items:center;gap:12px}
+  .label{font-size:13px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
+  input[type=color]{width:64px;height:64px;border:none;border-radius:50%;padding:0;background:none;flex:none}
+  input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+  input[type=color]::-webkit-color-swatch{border:3px solid #fff3;border-radius:50%}
+  .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;flex:1}
+  .sw{aspect-ratio:1;border-radius:50%;border:2px solid #fff2;padding:0}
+  input[type=range]{width:100%;accent-color:var(--c);height:28px}
+  .fx{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .fx button{font-size:13px;padding:10px 6px}
+  .fx button.sel{background:var(--c);border-color:transparent;color:#fff}
+  .hint{color:var(--muted);font-size:12px;line-height:1.45;text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>Luz do Quarto</h1>
+    <p class="sub">Lâmpada + fita LED juntas pelo Bluetooth</p>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <section class="card devices">
+    <div class="dev" id="dev-0">
+      <div class="top"><span class="dot"></span>Lâmpada</div>
+      <div class="name">Elgin Wi‑Fi: não configurada</div>
+      <button class="connect">Configurar</button>
+      <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
+    </div>
+    <div class="dev" id="dev-1">
+      <div class="top"><span class="dot"></span>Fita LED</div>
+      <div class="name">não conectada</div>
+      <button class="connect">Conectar</button>
+      <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
+    </div>
+  </section>
+
+  <section class="card cfg" id="cfg" hidden>
+    <div class="label"><span>Lâmpada Elgin (Tuya)</span></div>
+    <input id="wurl" type="url" placeholder="Link do Worker (https://....workers.dev)" autocomplete="off">
+    <input id="wpass" type="password" placeholder="Senha do Worker" autocomplete="off">
+    <button id="wsave">Salvar e testar</button>
+  </section>
+
+  <section class="card voice">
+    <button id="mic" aria-label="Comando de voz">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+    </button>
+    <div class="vtext">
+      <div id="heard">Toque e fale</div>
+      <div id="vhint">"cor verde", "azul", "apagar a luz", "acender", "brilho 50", "lâmpada vermelha", "fita rosa", "modo festa"</div>
+      <label class="chk" style="margin-top:8px"><input type="checkbox" id="always">Ficar ouvindo</label>
+    </div>
+  </section>
+
+  <section class="power">
+    <button id="on">Ligar</button>
+    <button id="off">Desligar</button>
+  </section>
+
+  <section class="card">
+    <div class="label"><span>Cor</span><span id="hex">#7C3AED</span></div>
+    <div class="row">
+      <input type="color" id="color" value="#7c3aed">
+      <div class="swatches" id="swatches"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label"><span>Brilho</span><span id="brv">80%</span></div>
+    <input type="range" id="bright" min="1" max="100" value="80">
+  </section>
+
+  <section class="card">
+    <div class="label"><span>Efeitos</span></div>
+    <div class="fx" id="fx"></div>
+    <div class="label"><span>Velocidade</span><span id="spv">50%</span></div>
+    <input type="range" id="speed" min="0" max="100" value="50">
+  </section>
+
+  <p class="hint">Feche o Lotus Lantern antes de conectar a fita: ela aceita só uma conexão Bluetooth por vez.<br>Desmarque "Controlar" para mexer em uma luz só. Efeitos funcionam só na fita.</p>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const UUIDS = [
+  { svc: 0xfff0, chr: 0xfff3 },  // ELK-BLEDOM (padrão Lotus Lantern)
+  { svc: 0xffe0, chr: 0xffe1 }   // LEDBLE e similares
+];
+const SWATCHES = ['#7c3aed','#0000ff','#ff2a90','#ff0000','#ff6a00','#ffd000','#00ff00','#00e5ff','#ffffff','#ff00ff'];
+const EFFECTS = [
+  { name: 'Pulo RGB', code: 0x87 },
+  { name: 'Pulo 7 cores', code: 0x88 },
+  { name: 'Fade RGB', code: 0x89 },
+  { name: 'Fade 7 cores', code: 0x8a },
+  { name: 'Piscar', code: 0x95 },
+  { name: 'Cor fixa', code: null }
+];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const $ = id => document.getElementById(id);
+
+// ---------- aviso na tela ----------
+let toastTimer;
+function toast(msg, err) {
+  const t = $('toast');
+  t.textContent = msg; t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.className = 'toast', err ? 6000 : 2500);
+}
+
+// ---------- estado salvo ----------
+const state = { color: '#7c3aed', bright: 80, speed: 50, effect: null };
+try { Object.assign(state, JSON.parse(localStorage.getItem('luz-state') || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem('luz-state', JSON.stringify(state)); } catch (e) {} }
+
+// ---------- comandos do protocolo ELK-BLEDOM ----------
+const cmd = {
+  power: (on, v) => on ? [0x7e, v, 0x04, 0xf0, 0x00, 0x01, 0xff, 0x00, 0xef]
+                       : [0x7e, v, 0x04, 0x00, 0x00, 0x00, 0xff, 0x00, 0xef],
+  color: (r, g, b) => [0x7e, 0x00, 0x05, 0x03, r, g, b, 0x00, 0xef],
+  bright: p => [0x7e, 0x00, 0x01, p, 0x00, 0x00, 0x00, 0x00, 0xef],
+  effect: m => [0x7e, 0x00, 0x03, m, 0x03, 0x00, 0x00, 0x00, 0xef],
+  speed: s => [0x7e, 0x00, 0x02, s, 0x00, 0x00, 0x00, 0x00, 0xef]
+};
+const hexToRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+// ---------- uma luz Bluetooth ----------
+class Light {
+  constructor(el, label) {
+    this.el = el; this.label = label; this.device = null; this.char = null;
+    this.variant = 0x00; this.pending = new Map(); this.busy = false; this.tries = 0;
+    el.querySelector('.connect').onclick = () => this.connect();
+  }
+  get use() { return this.el.querySelector('.use').checked; }
+  ui(status, name) {
+    const dot = this.el.querySelector('.dot');
+    dot.className = 'dot' + (status === 'on' ? ' on' : status === 'wait' ? ' wait' : '');
+    if (name !== undefined) this.el.querySelector('.name').textContent = name;
+    this.el.querySelector('.connect').textContent = status === 'on' ? 'Trocar' : 'Conectar';
+  }
+  async connect() {
+    let device;
+    try {
+      device = await navigator.bluetooth.requestDevice({
+        acceptAllDevices: true, optionalServices: UUIDS.map(u => u.svc)
+      });
+    } catch (e) {
+      if (e.name !== 'NotFoundError') toast(e.message, true);   // NotFoundError = cancelou a lista
+      return;
+    }
+    const other = lights.find(l => l !== this && l.device && l.device.id === device.id);
+    if (other) {
+      toast('Essa é a mesma luz que já está na ' + other.label + '! Na lista aparecem dois "ELK-BLEDOM": escolha o outro.', true);
+      return;
+    }
+    if (this.device && this.device !== device && this.device.gatt.connected) this.device.gatt.disconnect();
+    if (this.device !== device) {
+      this.device = device;
+      device.addEventListener('gattserverdisconnected', () => this.lost());
+    }
+    try { await this.open(); toast(this.label + ' conectada!'); }
+    catch (e) { this.ui('off', 'falhou, toque em Conectar'); toast(e.message, true); }
+  }
+  async open() {
+    this.ui('wait', 'conectando…');
+    this.opening = true;
+    let server = null;
+    // o Android costuma falhar na 1ª tentativa: tenta até 5 vezes
+    for (let i = 0; i < 5 && !server; i++) {
+      try { server = await this.device.gatt.connect(); }
+      catch (e) {
+        try { this.device.gatt.disconnect(); } catch (_) {}
+        this.ui('wait', 'tentando de novo (' + (i + 2) + '/5)…');
+        await sleep(800 + i * 600);
+      }
+    }
+    if (!server) {
+      this.opening = false;
+      throw new Error('Não consegui conectar em "' + (this.device.name || this.label) + '". Feche o Lotus Lantern (e veja se nenhum outro celular está conectado nela), chegue mais perto e tente de novo.');
+    }
+    this.char = null;
+    for (const u of UUIDS) {
+      try { this.char = await (await server.getPrimaryService(u.svc)).getCharacteristic(u.chr); break; } catch (e) {}
+    }
+    this.opening = false;
+    if (!this.char) { this.device.gatt.disconnect(); throw new Error('"' + (this.device.name || 'Esse aparelho') + '" não parece ser uma luz do Lotus Lantern (ELK-BLEDOM).'); }
+    const n = (this.device.name || '').toUpperCase();
+    this.variant = (n.startsWith('MELK') || n.startsWith('ELK-BULB')) ? 0x04 : 0x00;
+    if (n.startsWith('MELK')) { await this.write([0x7e, 0x07, 0x83]); await this.write([0x7e, 0x04, 0x04]); }
+    this.tries = 0;
+    this.ui('on', this.device.name || 'sem nome');
+  }
+  async lost() {
+    if (this.opening) return;           // queda durante as tentativas: o open() já cuida
+    this.char = null;
+    if (this.tries++ < 3) {
+      this.ui('wait', 'reconectando…');
+      await sleep(1200);
+      try { await this.open(); return; } catch (e) {}
+    }
+    this.ui('off', 'desconectada');
+  }
+  write(bytes) {
+    const data = new Uint8Array(bytes);
+    return this.char.properties.writeWithoutResponse
+      ? this.char.writeValueWithoutResponse(data)
+      : this.char.writeValue(data);
+  }
+  power(on) { this.send('power', cmd.power(on, this.variant)); }
+  color(hex) { const [r, g, b] = hexToRgb(hex); this.send('mode', cmd.color(r, g, b)); }
+  bright(p) { this.send('bright', cmd.bright(p)); }
+  effect(code) { this.send('mode', cmd.effect(code)); }
+  speed(s) { this.send('speed', cmd.speed(s)); }
+  // envia só o último comando de cada tipo (não trava ao arrastar o slider)
+  send(key, bytes) {
+    if (!this.char) return;
+    this.pending.delete(key); this.pending.set(key, bytes); this.pump();
+  }
+  async pump() {
+    if (this.busy) return; this.busy = true;
+    try {
+      while (this.pending.size && this.char) {
+        const [k, b] = this.pending.entries().next().value;
+        this.pending.delete(k);
+        await this.write(b);
+        await sleep(25);
+      }
+    } catch (e) { console.warn(e); }
+    this.busy = false;
+  }
+}
+
+// ---------- lâmpada Wi-Fi (Tuya) pelo Worker ----------
+function hexToHS(hex) {
+  const [r, g, b] = hexToRgb(hex).map(x => x / 255);
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6; else if (mx === g) h = (b - r) / d + 2; else h = (r - g) / d + 4;
+    h *= 60; if (h < 0) h += 360;
+  }
+  return { h: Math.round(h), s: Math.round(mx ? d / mx * 1000 : 0) };
+}
+
+class TuyaLight {
+  constructor(el, label) {
+    this.el = el; this.label = label; this.ok = false;
+    this.pending = new Map(); this.timer = null; this.busy = false;
+    this.cfg = { url: '', senha: '' };
+    try { Object.assign(this.cfg, JSON.parse(localStorage.getItem('luz-tuya') || '{}')); } catch (e) {}
+    $('wurl').value = this.cfg.url; $('wpass').value = this.cfg.senha;
+    el.querySelector('.connect').onclick = () => { $('cfg').hidden = !$('cfg').hidden; };
+    $('wsave').onclick = () => {
+      this.cfg = { url: $('wurl').value.trim().replace(/\/+$/, ''), senha: $('wpass').value };
+      try { localStorage.setItem('luz-tuya', JSON.stringify(this.cfg)); } catch (e) {}
+      this.test();
+    };
+    if (this.cfg.url) this.test();
+  }
+  get use() { return this.el.querySelector('.use').checked; }
+  ui(status, name) {
+    this.el.querySelector('.dot').className = 'dot' + (status === 'on' ? ' on' : status === 'wait' ? ' wait' : '');
+    this.el.querySelector('.name').textContent = name;
+  }
+  async call(path, body) {
+    const res = await fetch(this.cfg.url + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'content-type': 'application/json', 'x-senha': this.cfg.senha },
+      body: body ? JSON.stringify(body) : undefined
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!j.ok) throw new Error(j.erro || 'erro ' + res.status);
+    return j;
+  }
+  async test() {
+    if (!this.cfg.url) return;
+    this.ui('wait', 'testando…');
+    try {
+      await this.call('/status');
+      this.ok = true; this.ui('on', 'Elgin Wi‑Fi'); $('cfg').hidden = true;
+      toast('Lâmpada Elgin conectada!');
+    } catch (e) {
+      this.ok = false; this.ui('off', 'erro no Worker');
+      toast('Lâmpada: ' + (e.message === 'Failed to fetch' ? 'não achei o Worker, confira o link' : e.message), true);
+    }
+  }
+  // junta os comandos e manda no máximo 1 pedido a cada 300 ms
+  queue(cmds) {
+    if (!this.ok) return;
+    cmds.forEach(c => { this.pending.delete(c.code); this.pending.set(c.code, c.value); });
+    if (!this.timer) this.timer = setTimeout(() => this.flush(), 300);
+  }
+  async flush() {
+    this.timer = null;
+    if (this.busy) { this.timer = setTimeout(() => this.flush(), 300); return; }
+    const commands = [...this.pending].map(([code, value]) => ({ code, value }));
+    this.pending.clear();
+    if (!commands.length) return;
+    this.busy = true;
+    try { await this.call('/cmd', { commands }); }
+    catch (e) { toast('Lâmpada: ' + e.message, true); }
+    this.busy = false;
+  }
+  sendColor() {
+    const v = Math.max(10, state.bright * 10);
+    if (state.color.toLowerCase() === '#ffffff') {
+      this.queue([{ code: 'switch_led', value: true }, { code: 'work_mode', value: 'white' }, { code: 'bright_value_v2', value: v }]);
+    } else {
+      const { h, s } = hexToHS(state.color);
+      this.queue([{ code: 'switch_led', value: true }, { code: 'work_mode', value: 'colour' }, { code: 'colour_data_v2', value: { h, s, v } }]);
+    }
+  }
+  power(on) {
+    if (on) this.sendColor();
+    else { this.pending.clear(); this.queue([{ code: 'switch_led', value: false }]); }
+  }
+  color() { this.sendColor(); }
+  bright() { this.sendColor(); }
+  effect() {}   // efeitos são só da fita
+  speed() {}
+}
+
+const lights = [new TuyaLight($('dev-0'), 'Lâmpada'), new Light($('dev-1'), 'Fita LED')];
+// alvo: null = as marcadas em "Controlar"; 0 = lâmpada; 1 = fita
+const each = (fn, t = null) => (t === null ? lights.filter(l => l.use) : [lights[t]]).forEach(fn);
+
+// ---------- ações ----------
+function applyColorUI() {
+  $('color').value = state.color; $('hex').textContent = state.color.toUpperCase();
+  document.documentElement.style.setProperty('--c', state.color);
+}
+function setPower(on, t) { each(l => l.power(on), t); }
+function setColor(hex, t) {
+  state.color = hex; state.effect = null; markFx(); applyColorUI(); save();
+  each(l => l.color(hex), t);
+}
+function setBright(p, t) {
+  state.bright = Math.max(1, Math.min(100, Math.round(p)));
+  $('bright').value = state.bright; $('brv').textContent = state.bright + '%'; save();
+  each(l => l.bright(state.bright), t);
+}
+function setEffect(code, t) {
+  state.effect = code; markFx(); save();
+  each(l => l.effect(code), t);
+}
+
+// ---------- controles na tela ----------
+$('on').onclick = () => setPower(true);
+$('off').onclick = () => setPower(false);
+$('color').oninput = e => setColor(e.target.value);
+SWATCHES.forEach(c => {
+  const b = document.createElement('button');
+  b.className = 'sw'; b.style.background = c; b.setAttribute('aria-label', c);
+  b.onclick = () => setColor(c);
+  $('swatches').appendChild(b);
+});
+$('bright').oninput = e => setBright(+e.target.value);
+$('speed').oninput = e => {
+  state.speed = +e.target.value; $('spv').textContent = state.speed + '%'; save();
+  each(l => l.speed(state.speed));
+};
+function markFx() {
+  [...$('fx').children].forEach((b, i) => b.classList.toggle('sel', EFFECTS[i].code === state.effect));
+}
+EFFECTS.forEach(fx => {
+  const b = document.createElement('button');
+  b.textContent = fx.name;
+  b.onclick = () => fx.code === null ? setColor(state.color) : setEffect(fx.code);
+  $('fx').appendChild(b);
+});
+
+// ---------- comando de voz ----------
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const COLORS = {
+  'azul claro': '#00bfff', 'verde agua': '#00e5c0', 'verde': '#00ff00', 'azul': '#0000ff',
+  'vermelho': '#ff0000', 'vermelha': '#ff0000', 'roxo': '#7c3aed', 'roxa': '#7c3aed',
+  'lilas': '#b45cff', 'violeta': '#8b00ff', 'rosa': '#ff2a90', 'pink': '#ff2a90',
+  'magenta': '#ff00ff', 'amarelo': '#ffd000', 'amarela': '#ffd000', 'laranja': '#ff6a00',
+  'branco': '#ffffff', 'branca': '#ffffff', 'ciano': '#00e5ff', 'turquesa': '#00e5c0'
+};
+const COLOR_KEYS = Object.keys(COLORS).sort((a, b) => b.length - a.length);
+
+function runVoice(raw) {
+  const s = norm(raw);
+  let t = null;
+  if (/\blampada\b/.test(s) && !/\b(fita|led)\b/.test(s)) t = 0;
+  else if (/\b(fita|led)\b/.test(s) && !/\blampada\b/.test(s)) t = 1;
+  const who = t === null ? '' : ' (' + lights[t].label + ')';
+  let done = [];
+
+  if (/\b(apag|deslig)/.test(s)) { setPower(false, t); done.push('apagar'); }
+  else if (/\b(acend|lig)/.test(s)) { setPower(true, t); done.push('acender'); }
+
+  const color = COLOR_KEYS.find(k => new RegExp('\\b' + k + '\\b').test(s));
+  if (color) { setPower(true, t); setColor(COLORS[color], t); done.push('cor ' + color); }
+
+  const num = s.match(/(\d{1,3})\s*(%|por cento)?/);
+  if (/brilho|forca|intensidade|%|por cento/.test(s) && num) { setBright(+num[1], t); done.push('brilho ' + state.bright + '%'); }
+  else if (/mais (forte|claro)|aumenta|aumentar/.test(s)) { setBright(state.bright + 25, t); done.push('brilho ' + state.bright + '%'); }
+  else if (/mais (fraco|escuro)|diminui|diminuir|abaixa/.test(s)) { setBright(state.bright - 25, t); done.push('brilho ' + state.bright + '%'); }
+
+  if (/festa|balada/.test(s)) { setPower(true, t); setEffect(0x88, t); done.push('modo festa'); }
+  else if (/pisca/.test(s)) { setEffect(0x95, t); done.push('piscar'); }
+  else if (/suave|relaxa|fade/.test(s)) { setEffect(0x8a, t); done.push('modo suave'); }
+
+  if (done.length) toast('✓ ' + done.join(', ') + who);
+  else toast('Não entendi "' + raw + '". Tente: "cor verde", "apagar a luz".', true);
+}
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false;
+if (SR) {
+  rec = new SR();
+  rec.lang = 'pt-BR'; rec.interimResults = false; rec.maxAlternatives = 1;
+  rec.onstart = () => { listening = true; $('mic').classList.add('rec'); $('heard').textContent = 'Ouvindo…'; };
+  rec.onresult = e => {
+    const txt = e.results[e.results.length - 1][0].transcript.trim();
+    $('heard').textContent = '"' + txt + '"';
+    runVoice(txt);
+  };
+  rec.onerror = e => {
+    if (e.error === 'not-allowed') { toast('Permita o microfone para o site no Chrome.', true); $('always').checked = false; }
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') toast('Erro no microfone: ' + e.error, true);
+  };
+  rec.onend = () => {
+    listening = false; $('mic').classList.remove('rec');
+    if ($('always').checked) setTimeout(() => { try { rec.start(); } catch (e) {} }, 300);
+    else if ($('heard').textContent === 'Ouvindo…') $('heard').textContent = 'Toque e fale';
+  };
+  $('mic').onclick = () => {
+    if (listening) { $('always').checked = false; rec.stop(); }
+    else { try { rec.start(); } catch (e) {} }
+  };
+  $('always').onchange = e => { if (e.target.checked && !listening) { try { rec.start(); } catch (_) {} } };
+} else {
+  $('mic').disabled = true; $('mic').style.opacity = .4;
+  $('heard').textContent = 'Voz indisponível';
+  $('vhint').textContent = 'Este navegador não tem reconhecimento de voz. Use o Chrome.';
+}
+
+// ---------- estado inicial ----------
+applyColorUI(); markFx();
+$('bright').value = state.bright; $('brv').textContent = state.bright + '%';
+$('speed').value = state.speed; $('spv').textContent = state.speed + '%';
+
+const banner = $('banner');
+if (!navigator.bluetooth) {
+  banner.innerHTML = 'Este navegador não tem Bluetooth web. No <b>Android</b>, abra no <b>Chrome</b>. No <b>iPhone</b>, use o app <b>Bluefy</b>.';
+  banner.style.display = 'block';
+} else if (window.top !== window.self) {
+  banner.textContent = 'Se o botão Conectar não funcionar aqui, abra a página direto no Chrome.';
+  banner.style.display = 'block';
+}
+}
+</script>
+</body>
+</html>

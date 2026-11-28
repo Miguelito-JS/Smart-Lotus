@@ -35,7 +35,27 @@
   button:active{transform:scale(.97)}
   .dev button{font-size:14px}
   label.chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
-  label.chk input{accent-color:var(--accent);width:16px;height:16px}
+  /* bolinha no lugar do quadradinho */
+  label.chk input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:#0f0b1f;margin:0;flex:none;display:grid;place-items:center;cursor:pointer;transition:.15s}
+  label.chk input[type=checkbox]::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .15s}
+  label.chk input[type=checkbox]:checked{background:var(--c);border-color:var(--c);box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
+  label.chk input[type=checkbox]:checked::after{transform:scale(1)}
+  label.chk{cursor:pointer}
+  /* "Opções ▾" e "Instruções ▾" */
+  details.more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0f0b1f;user-select:none}
+  details.more summary::-webkit-details-marker{display:none}
+  details.more summary::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+  details.more[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+  details.more[open] summary{color:var(--text)}
+  details.more .body{display:flex;flex-direction:column;gap:10px;padding:10px 2px 0}
+  .sel{font:inherit;font-size:13px;color:var(--text);background:#0f0b1f;border:1px solid var(--line);border-radius:8px;padding:4px 6px}
+  .voice-card{display:flex;flex-direction:column;gap:12px}
+  .help{font-size:13px;color:var(--muted);line-height:1.5}
+  .help b{color:var(--text);font-weight:600}
+  .help ul{margin:4px 0 0;padding-left:18px}
+  .help li{margin:2px 0}
+  .cmds{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .cmds span{background:#221a3d;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;color:var(--text)}
   .power{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .power button{padding:16px;font-size:17px;font-weight:700}
   #on{background:var(--c);border-color:transparent;color:#fff}
@@ -102,19 +122,23 @@
       <div class="top"><span class="dot"></span>Lâmpada<button class="pw on" aria-label="Ligar/desligar só esta luz" aria-pressed="true"><i></i></button></div>
       <div class="name">Elgin Wi‑Fi: não configurada</div>
       <button class="connect">Configurar</button>
-      <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
+      <details class="more"><summary>Opções</summary><div class="body">
+        <label class="chk"><input type="checkbox" class="use" checked>Controlar junto</label>
+      </div></details>
     </div>
     <div class="dev" id="dev-1">
       <div class="top"><span class="dot"></span>Fita LED<button class="pw on" aria-label="Ligar/desligar só esta luz" aria-pressed="true"><i></i></button></div>
       <div class="name">não conectada</div>
       <button class="connect">Conectar</button>
-      <label class="chk"><input type="checkbox" class="use" checked>Controlar</label>
+      <details class="more"><summary>Opções</summary><div class="body">
+      <label class="chk"><input type="checkbox" class="use" checked>Controlar junto</label>
       <label class="chk">Ordem
-        <select id="order" style="font:inherit;font-size:13px;color:var(--text);background:#0f0b1f;border:1px solid var(--line);border-radius:8px;padding:4px">
+        <select id="order" class="sel">
           <option>RGB</option><option>RBG</option><option>GRB</option><option>GBR</option><option>BRG</option><option>BGR</option>
         </select>
       </label>
       <label class="chk"><input type="checkbox" id="fix" checked>Corrigir cor</label>
+      </div></details>
     </div>
   </section>
 
@@ -125,15 +149,26 @@
     <button id="wsave">Salvar e testar</button>
   </section>
 
-  <section class="card voice">
+  <section class="card voice-card">
+  <div class="voice">
     <button id="mic" aria-label="Comando de voz">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
     </button>
     <div class="vtext">
       <div id="heard">Toque e fale</div>
-      <div id="vhint">"cor verde", "azul", "apagar a luz", "acender", "brilho 50", "lâmpada vermelha", "fita rosa", "modo festa"</div>
+      <div id="vhint">Toque no microfone e fale um comando.</div>
       <label class="chk" style="margin-top:8px"><input type="checkbox" id="always">Ficar ouvindo</label>
     </div>
+  </div>
+    <details class="more"><summary>Instruções</summary><div class="body help">
+      <div><b>Como funciona:</b> toque no microfone, fale e espere o aviso embaixo da tela. Com <b>"Ficar ouvindo"</b> ligado, ele continua escutando sem precisar tocar de novo.</div>
+      <div><b>Qual luz:</b> sem falar o nome, o comando vale para as luzes com "Controlar junto" ligado. Fale <b>"lâmpada"</b> ou <b>"fita"</b> para mexer só em uma.</div>
+      <div><b>Ligar e desligar</b><div class="cmds"><span>acender</span><span>ligar a luz</span><span>apagar a luz</span><span>desligar a fita</span></div></div>
+      <div><b>Cores</b><div class="cmds"><span>cor verde</span><span>azul</span><span>lâmpada vermelha</span><span>fita rosa</span><span>roxo</span><span>azul claro</span><span>branco</span></div></div>
+      <div><b>Brilho</b><div class="cmds"><span>brilho 50</span><span>30 por cento</span><span>mais forte</span><span>mais fraco</span></div></div>
+      <div><b>Efeitos</b><div class="cmds"><span>modo festa</span><span>piscar</span><span>modo suave</span></div></div>
+      <div>Cores que ele entende: verde, azul, azul claro, vermelho, roxo, lilás, violeta, rosa, magenta, amarelo, laranja, branco, ciano, turquesa e verde água.</div>
+    </div></details>
   </section>
 
   <section class="power">
@@ -161,7 +196,7 @@
     <input type="range" id="speed" min="0" max="100" value="50">
   </section>
 
-  <p class="hint">Feche o Lotus Lantern antes de conectar a fita: ela aceita só uma conexão Bluetooth por vez.<br>Desmarque "Controlar" para mexer em uma luz só.<br>Cor errada na fita? Troque a "Ordem" até o azul ficar azul e o verde ficar verde.</p>
+  <p class="hint">Feche o Lotus Lantern antes de conectar a fita: ela aceita só uma conexão Bluetooth por vez.<br>Use o interruptor ao lado do nome para ligar ou desligar uma luz só.<br>Cor errada na fita? Em Opções, troque a "Ordem" até o azul ficar azul e o verde ficar verde.</p>
 </main>
 
 <div class="toast" id="toast"></div>

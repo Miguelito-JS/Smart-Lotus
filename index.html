@@ -50,9 +50,31 @@
   #vhint{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.4}
   .row{display:flex;align-items:center;gap:12px}
   .label{font-size:13px;color:var(--muted);margin-bottom:8px;display:flex;justify-content:space-between}
-  input[type=color]{width:64px;height:64px;border:none;border-radius:50%;padding:0;background:none;flex:none}
-  input[type=color]::-webkit-color-swatch-wrapper{padding:0}
-  input[type=color]::-webkit-color-swatch{border:3px solid #fff3;border-radius:50%}
+  .pick{width:64px;height:64px;border-radius:50%;flex:none;padding:0;border:3px solid #fff3;background:var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 55%,transparent);position:relative}
+  .pick::after{content:"";position:absolute;inset:0;margin:auto;width:22px;height:22px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.5 0-1.2-1-1.6-1-2.7 0-.8.7-1.3 1.5-1.3H17a4 4 0 0 0 4-4c0-4.7-4-8.5-9-8.5z'/%3E%3Ccircle cx='7.5' cy='11' r='1'/%3E%3Ccircle cx='10' cy='7' r='1'/%3E%3Ccircle cx='15' cy='7' r='1'/%3E%3C/svg%3E");opacity:.9}
+  /* bandeja de cor */
+  .sheet-bg{position:fixed;inset:0;background:#0009;backdrop-filter:blur(3px);z-index:20;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+  .sheet-bg.open{opacity:1;pointer-events:auto}
+  .sheet{width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);border-bottom:none;border-radius:24px 24px 0 0;padding:10px 18px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;transform:translateY(100%);transition:transform .25s ease}
+  .sheet-bg.open .sheet{transform:none}
+  @media (prefers-reduced-motion:reduce){.sheet,.sheet-bg{transition:none}}
+  .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 4px}
+  .sheet h2{font-size:17px;margin:0}
+  .prev{display:flex;align-items:center;gap:14px}
+  .prev .big{width:72px;height:72px;border-radius:50%;border:3px solid #fff3;flex:none;transition:background .1s}
+  .prev .hx{font-size:22px;font-weight:700;letter-spacing:.5px}
+  .prev .hx small{display:block;font-size:12px;font-weight:400;color:var(--muted);letter-spacing:0}
+  .slider{display:flex;flex-direction:column;gap:6px}
+  .slider span{font-size:13px;color:var(--muted)}
+  .slider input{-webkit-appearance:none;appearance:none;height:34px;border-radius:17px;border:1px solid var(--line);margin:0;padding:0 3px}
+  .slider input::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;border:3px solid #0d0a1a;box-shadow:0 2px 8px #000a}
+  .slider input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #0d0a1a}
+  #hue{background:linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+  .sheet .mini{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}
+  .sheet .mini button{aspect-ratio:1;border-radius:50%;padding:0;border:2px solid #fff2}
+  .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .acts button{padding:14px;font-size:16px;font-weight:700}
+  #pok{background:var(--c);border-color:transparent;color:#fff}
   .swatches{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;flex:1}
   .sw{aspect-ratio:1;border-radius:50%;border:2px solid #fff2;padding:0}
   input[type=range]{width:100%;accent-color:var(--c);height:28px}
@@ -118,7 +140,7 @@
   <section class="card">
     <div class="label"><span>Cor</span><span id="hex">#7C3AED</span></div>
     <div class="row">
-      <input type="color" id="color" value="#7c3aed">
+      <button id="color" class="pick" aria-label="Escolher cor personalizada"></button>
       <div class="swatches" id="swatches"></div>
     </div>
   </section>
@@ -139,6 +161,21 @@
 </main>
 
 <div class="toast" id="toast"></div>
+
+<div class="sheet-bg" id="sheet" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-label="Escolher cor">
+    <div class="grab"></div>
+    <h2>Escolher cor</h2>
+    <div class="prev">
+      <div class="big" id="pbig"></div>
+      <div class="hx"><span id="phex">#7C3AED</span><small>as luzes mudam enquanto você arrasta</small></div>
+    </div>
+    <label class="slider"><span>Tom</span><input type="range" id="hue" min="0" max="359" value="270"></label>
+    <label class="slider"><span>Intensidade</span><input type="range" id="sat" min="0" max="100" value="100"></label>
+    <div class="mini" id="pmini"></div>
+    <div class="acts"><button id="pcancel">Cancelar</button><button id="pok">Definir</button></div>
+  </div>
+</div>
 
 <script>
 {
@@ -422,7 +459,7 @@ const each = (fn, t = null) => (t === null ? lights.filter(l => l.use) : [lights
 
 // ---------- ações ----------
 function applyColorUI() {
-  $('color').value = state.color; $('hex').textContent = state.color.toUpperCase();
+  $('hex').textContent = state.color.toUpperCase();
   document.documentElement.style.setProperty('--c', state.color);
 }
 function setPower(on, t) { each(l => l.power(on), t); }
@@ -443,7 +480,50 @@ function setEffect(code, t) {
 // ---------- controles na tela ----------
 $('on').onclick = () => setPower(true);
 $('off').onclick = () => setPower(false);
-$('color').oninput = e => setColor(e.target.value);
+// ---------- bandeja de cor ----------
+function hsvHex(h, s) {        // h 0-359, s 0-100, brilho sempre no máximo
+  s /= 100;
+  const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return '#' + [f(5), f(3), f(1)].map(x => x.toString(16).padStart(2, '0')).join('');
+}
+let pickBefore = null, pickT = null, picked = false;
+function pickUpdate(send) {
+  const h = +$('hue').value, s = +$('sat').value, hex = hsvHex(h, s);
+  $('pbig').style.background = hex; $('phex').textContent = hex.toUpperCase();
+  $('sat').style.background = 'linear-gradient(90deg,#fff,' + hsvHex(h, 100) + ')';
+  document.documentElement.style.setProperty('--c', hex);
+  if (send) { picked = true; clearTimeout(pickT); pickT = setTimeout(() => setColor(hex), 120); }
+  return hex;
+}
+function pickOpen() {
+  pickBefore = state.color;
+  const { h, s } = hexToHS(state.color);
+  $('hue').value = h; $('sat').value = Math.round(s / 10);
+  pickUpdate(false); picked = false;
+  $('pbig').style.background = state.color; $('phex').textContent = state.color.toUpperCase();
+  document.documentElement.style.setProperty('--c', state.color);
+  $('sheet').classList.add('open'); $('sheet').setAttribute('aria-hidden', 'false');
+}
+function pickClose(keep) {
+  clearTimeout(pickT);
+  if (keep) { if (picked) setColor(pickUpdate(false)); } else if (picked && pickBefore) setColor(pickBefore);
+  applyColorUI();
+  $('sheet').classList.remove('open'); $('sheet').setAttribute('aria-hidden', 'true');
+}
+$('color').onclick = pickOpen;
+$('hue').oninput = $('sat').oninput = () => pickUpdate(true);
+$('pok').onclick = () => pickClose(true);
+$('pcancel').onclick = () => pickClose(false);
+$('sheet').onclick = e => { if (e.target === $('sheet')) pickClose(false); };
+['#ff0000','#ff6a00','#ffd000','#00ff00','#00e5c0','#00e5ff','#0000ff','#7c3aed','#ff00ff','#ff2a90'].forEach(c => {
+  const b = document.createElement('button');
+  b.style.background = c; b.setAttribute('aria-label', c);
+  b.onclick = () => {
+    const { h, s } = hexToHS(c);
+    $('hue').value = h; $('sat').value = Math.round(s / 10); pickUpdate(true);
+  };
+  $('pmini').appendChild(b);
+});
 SWATCHES.forEach(c => {
   const b = document.createElement('button');
   b.className = 'sw'; b.style.background = c; b.setAttribute('aria-label', c);

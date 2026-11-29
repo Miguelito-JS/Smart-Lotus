@@ -12,7 +12,37 @@ import ctypes
 import json
 import threading
 
+import importlib.util
+import os
+
 import comtypes
+
+
+def corrigir_bless():
+    """O winrt 3.x dá um nome próprio para cada versão de um método do Windows:
+    StartAdvertising(parametros) virou start_advertising_with_parameters.
+    O bless ainda chama start_advertising(parametros) e dá "Invalid parameter count".
+    Aqui ajustamos o arquivo instalado do bless uma vez (antes de importar)."""
+    spec = importlib.util.find_spec("bless")
+    if not spec or not spec.origin:
+        return
+    alvo = os.path.join(os.path.dirname(spec.origin), "backends", "winrt", "server.py")
+    try:
+        with open(alvo, encoding="utf-8") as f:
+            codigo = f.read()
+    except OSError:
+        return
+    velho = "service_provider.start_advertising(adv_parameters)"
+    novo = ('(getattr(service_provider, "start_advertising_with_parameters", None)'
+            ' or service_provider.start_advertising)(adv_parameters)')
+    if velho in codigo:
+        with open(alvo, "w", encoding="utf-8") as f:
+            f.write(codigo.replace(velho, novo))
+        print("bless ajustado para o winrt novo.")
+
+
+corrigir_bless()
+
 from bless import (
     BlessServer,
     GATTAttributePermissions,

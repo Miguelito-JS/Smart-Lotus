@@ -64,7 +64,13 @@ SKIP_RE = (r"(?i)^\s*(pular|ignorar|skip|saltar)\b(?!.*(navega|navigation|conte[
            r"|pular (an[uú]ncio|abertura|introdu|resumo|recap)"
            r"|skip (ad|intro|recap|credits)")
 
+# botão de próximo episódio (Netflix, Crunchyroll, Disney+, Prime, Max, YouTube "Próximo")
+NEXT_RE = (r"(?i)pr[oó]ximo epis[oó]dio|next episode|pr[oó]x\. epis|assistir (o )?pr[oó]ximo"
+           r"|play next|^\s*pr[oó]xim[oa]\b|^\s*next\b(?!.*(slide|page|p[aá]gina))")
+
 _result = {"k": 0, "r": ""}
+
+VK_LEFT, VK_RIGHT, VK_SHIFT = 0x25, 0x27, 0x10
 
 _local = threading.local()
 
@@ -98,8 +104,52 @@ def press(vk):
     user32.keybd_event(vk, 0, 2, 0)
 
 
+def janela_da_frente():
+    user32 = ctypes.windll.user32
+    hwnd = user32.GetForegroundWindow()
+    buf = ctypes.create_unicode_buffer(512)
+    user32.GetWindowTextW(hwnd, buf, 512)
+    return buf.value
+
+
+def tecla(vk, shift=False):
+    user32 = ctypes.windll.user32
+    ext = 1 if vk in (VK_LEFT, VK_RIGHT) else 0  # setas precisam da flag de tecla estendida
+    if shift:
+        user32.keybd_event(VK_SHIFT, 0, 0, 0)
+    user32.keybd_event(vk, 0, ext, 0)
+    user32.keybd_event(vk, 0, ext | 2, 0)
+    if shift:
+        user32.keybd_event(VK_SHIFT, 0, 2, 0)
+
+
+def pular_segundos(frente):
+    """+10s / -10s no player que está na frente.
+    YouTube: L e J pulam 10s (as setas só 5s). Netflix, Prime, Disney+, Crunchyroll: setas = 10s."""
+    titulo = janela_da_frente()
+    if "youtube" in titulo.lower():
+        tecla(ord("L") if frente else ord("J"))
+    else:
+        tecla(VK_RIGHT if frente else VK_LEFT)
+
+
+def proximo_episodio():
+    r = clicar_botao(NEXT_RE, "próximo")
+    if r.startswith("cliquei"):
+        return r
+    if "youtube" in janela_da_frente().lower():
+        tecla(ord("N"), shift=True)  # atalho do YouTube para o próximo vídeo
+        return "próximo vídeo do YouTube"
+    return "não achei botão de próximo episódio"
+
+
 def skip_button():
-    """Procura um botão de pular na janela da frente (e depois nas do Chrome/Edge/Brave)
+    r = clicar_botao(SKIP_RE, "pular")
+    return r.replace("cliquei", "pulei", 1) if r.startswith("cliquei") else "não achei botão de pular na tela"
+
+
+def clicar_botao(regex, oque):
+    """Procura um botão pelo nome na janela da frente (e depois nas do Chrome/Edge/Brave)
     e clica nele, como se fosse você."""
     import uiautomation as auto
 
@@ -113,15 +163,15 @@ def skip_button():
                 janelas.append(w)
         for _ in range(2):  # na 1ª vez o Chrome às vezes ainda está montando a acessibilidade
             for w in janelas:
-                btn = w.ButtonControl(searchDepth=60, RegexName=SKIP_RE)
+                btn = w.ButtonControl(searchDepth=60, RegexName=regex)
                 if btn.Exists(maxSearchSeconds=0.6, searchIntervalSeconds=0.2):
                     nome = btn.Name.strip()
                     try:
                         btn.GetInvokePattern().Invoke()
                     except Exception:  # noqa: BLE001
                         btn.Click(simulateMove=False)
-                    return "pulei: " + nome
-        return "não achei botão de pular na tela"
+                    return "cliquei: " + nome
+        return "não achei botão de " + oque
 
 
 def run_command(text):
@@ -139,6 +189,14 @@ def run_command(text):
         _result["r"] = skip_button()
         _result["k"] += 1
         print(_result["r"])
+    elif text == "nextep":
+        _result["r"] = proximo_episodio()
+        _result["k"] += 1
+        print(_result["r"])
+    elif text == "fwd":
+        pular_segundos(True)
+    elif text == "back":
+        pular_segundos(False)
     else:
         print("comando desconhecido:", text)
 

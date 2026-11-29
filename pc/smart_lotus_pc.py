@@ -58,6 +58,14 @@ STATE = "7d2a0003-5b6e-4c1a-9e3f-1a2b3c4d5e6f"
 # teclas de mídia do Windows (funcionam no Spotify, YouTube, etc.)
 VK = {"play": 0xB3, "next": 0xB0, "prev": 0xB1}
 
+# nomes dos botões de pular (YouTube, Netflix, Crunchyroll, Disney+, Prime, Max...)
+# (ignora "Pular navegação" / "Skip navigation" / "Pular para o conteúdo", que são de acessibilidade)
+SKIP_RE = (r"(?i)^\s*(pular|ignorar|skip|saltar)\b(?!.*(navega|navigation|conte[uú]do|content|main))"
+           r"|pular (an[uú]ncio|abertura|introdu|resumo|recap)"
+           r"|skip (ad|intro|recap|credits)")
+
+_result = {"k": 0, "r": ""}
+
 _local = threading.local()
 
 
@@ -79,7 +87,8 @@ def endpoint():
 
 def state_bytes():
     vol = endpoint()
-    data = {"v": round(vol.GetMasterVolumeLevelScalar() * 100), "m": int(vol.GetMute())}
+    data = {"v": round(vol.GetMasterVolumeLevelScalar() * 100), "m": int(vol.GetMute()),
+            "k": _result["k"], "r": _result["r"]}
     return json.dumps(data).encode()
 
 
@@ -87,6 +96,32 @@ def press(vk):
     user32 = ctypes.windll.user32
     user32.keybd_event(vk, 0, 0, 0)
     user32.keybd_event(vk, 0, 2, 0)
+
+
+def skip_button():
+    """Procura um botão de pular na janela da frente (e depois nas do Chrome/Edge/Brave)
+    e clica nele, como se fosse você."""
+    import uiautomation as auto
+
+    with auto.UIAutomationInitializerInThread(debug=False):
+        janelas = []
+        frente = auto.GetForegroundControl()
+        if frente:
+            janelas.append(frente.GetTopLevelControl() or frente)
+        for w in auto.GetRootControl().GetChildren():
+            if w.ClassName == "Chrome_WidgetWin_1" and w not in janelas:
+                janelas.append(w)
+        for _ in range(2):  # na 1ª vez o Chrome às vezes ainda está montando a acessibilidade
+            for w in janelas:
+                btn = w.ButtonControl(searchDepth=60, RegexName=SKIP_RE)
+                if btn.Exists(maxSearchSeconds=0.6, searchIntervalSeconds=0.2):
+                    nome = btn.Name.strip()
+                    try:
+                        btn.GetInvokePattern().Invoke()
+                    except Exception:  # noqa: BLE001
+                        btn.Click(simulateMove=False)
+                    return "pulei: " + nome
+        return "não achei botão de pular na tela"
 
 
 def run_command(text):
@@ -100,6 +135,10 @@ def run_command(text):
         vol.SetMute(1 if text[5:] == "1" else 0, None)
     elif text in VK:
         press(VK[text])
+    elif text == "skip":
+        _result["r"] = skip_button()
+        _result["k"] += 1
+        print(_result["r"])
     else:
         print("comando desconhecido:", text)
 

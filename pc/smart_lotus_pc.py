@@ -83,12 +83,17 @@ async def main():
         ch.value = bytearray(state_bytes())
         server.update_value(SVC, STATE)
 
-    def on_read(characteristic, **kwargs):
+    def char_of(c):
+        # o bless novo pode mandar o objeto ou só o UUID
+        return server.get_characteristic(c) if isinstance(c, str) else c
+
+    def on_read(characteristic, *args, **kwargs):
+        characteristic = char_of(characteristic)
         if str(characteristic.uuid).lower() == STATE:
             characteristic.value = bytearray(state_bytes())
         return characteristic.value
 
-    def on_write(characteristic, value, **kwargs):
+    def on_write(characteristic, value, *args, **kwargs):
         text = bytes(value).decode(errors="ignore").strip()
         print("recebido:", text)
         try:
@@ -96,6 +101,10 @@ async def main():
         except Exception as e:  # noqa: BLE001
             print("erro:", e)
         loop.call_soon_threadsafe(push_state)
+
+    # nome mudou entre versões do bless: "writeable" (antigo) e "writable" (novo)
+    PERM_W = getattr(GATTAttributePermissions, "writable", None) or getattr(GATTAttributePermissions, "writeable")
+    PERM_R = GATTAttributePermissions.readable
 
     server.read_request_func = on_read
     server.write_request_func = on_write
@@ -105,13 +114,13 @@ async def main():
         SVC, CMD,
         GATTCharacteristicProperties.write | GATTCharacteristicProperties.write_without_response,
         None,
-        GATTAttributePermissions.writeable,
+        PERM_W,
     )
     await server.add_new_characteristic(
         SVC, STATE,
         GATTCharacteristicProperties.read | GATTCharacteristicProperties.notify,
         bytearray(state_bytes()),
-        GATTAttributePermissions.readable,
+        PERM_R,
     )
     await server.start()
     print("Smart Lotus PC ligado! Abra o app e toque em 'Conectar PC'.")

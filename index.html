@@ -58,6 +58,19 @@
   .bdev .nm small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
   .bdev .go{font-size:13px;color:var(--c);font-weight:600}
   .bdev.cur{border-color:var(--c)}
+  .pc{display:flex;flex-direction:column;gap:12px}
+  .pc .head{display:flex;align-items:center;gap:8px;font-weight:600}
+  .pc .head .name{margin-left:auto;font-size:12px;font-weight:400;color:var(--muted)}
+  .pcvol{display:flex;align-items:center;gap:12px}
+  .pcvol input{flex:1}
+  #pcmute{width:46px;height:46px;border-radius:50%;padding:0;display:grid;place-items:center;flex:none}
+  #pcmute svg,.media svg{width:22px;height:22px}
+  #pcmute.on{background:var(--bad);border-color:transparent;color:#fff}
+  .media{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
+  .media button{display:grid;place-items:center;padding:12px}
+  #pcplay{background:var(--c);border-color:transparent;color:#fff}
+  .pc.off .ctl{opacity:.4;pointer-events:none}
+  #pcconn{background:var(--c);border-color:transparent;color:#fff;font-weight:600}
   .voice-card{display:flex;flex-direction:column;gap:12px}
   .help{font-size:13px;color:var(--muted);line-height:1.5}
   .help b{color:var(--text);font-weight:600}
@@ -216,6 +229,34 @@
     <input type="range" id="speed" min="0" max="100" value="50">
   </section>
 
+  <section class="card pc off" id="pc">
+    <div class="head"><span class="dot" id="pcdot"></span>Som do PC<span class="name" id="pcname">não conectado</span></div>
+    <div class="ctl">
+      <div class="label"><span>Volume</span><span id="pcv">--</span></div>
+      <div class="pcvol">
+        <button id="pcmute" aria-label="Mudo"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
+        <input type="range" id="pcvol" min="0" max="100" value="50" aria-label="Volume do PC">
+      </div>
+    </div>
+    <div class="media ctl">
+      <button id="pcprev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
+      <button id="pcplay" aria-label="Tocar ou pausar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7zM19 5h0"/></svg></button>
+      <button id="pcnext" aria-label="Próxima"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+    </div>
+    <div class="acts">
+      <button id="pcconn">Conectar PC</button>
+      <button id="pcall">Mostrar todos</button>
+    </div>
+    <details class="more"><summary>Como ligar no PC</summary><div class="body help">
+      <div><b>1.</b> Instale o <b>Python</b> no PC (python.org) marcando <b>"Add Python to PATH"</b>.</div>
+      <div><b>2.</b> Baixe a pasta <b>pc</b> do repositório Smart-Lotus no GitHub.</div>
+      <div><b>3.</b> Dê dois cliques no <b>iniciar.bat</b>. Na 1ª vez ele instala o que precisa. Deixe a janela aberta.</div>
+      <div><b>4.</b> Aqui no app, toque em <b>Conectar PC</b> e escolha o seu computador na lista. Depois ele reconecta sozinho.</div>
+      <div><b>Ligar junto com o Windows:</b> aperte Win+R, digite <b>shell:startup</b> e cole lá um atalho do iniciar.bat.</div>
+      <div><b>Voz:</b><div class="cmds"><span>volume 30</span><span>aumentar volume</span><span>abaixar volume</span><span>mudo</span><span>pausar música</span><span>próxima música</span><span>música anterior</span></div></div>
+    </div></details>
+  </section>
+
   <p class="hint">Use o interruptor ao lado do nome para ligar ou desligar uma luz só.<br>Cor errada na fita? Em Opções, troque a "Ordem" até o azul ficar azul e o verde ficar verde.</p>
 </main>
 
@@ -314,7 +355,7 @@ class Light {
       $('bhelp').insertAdjacentHTML('beforeend', '<br><br>Pra fita ficar salva aqui, abra <b>chrome://flags</b>, procure <b>"Web Bluetooth new permissions backend"</b>, deixe em <b>Enabled</b> e reinicie o Chrome.');
       return;
     }
-    try { this.saved = await navigator.bluetooth.getDevices(); } catch (e) { return; }
+    try { this.saved = (await navigator.bluetooth.getDevices()).filter(d => d.id !== localStorage.getItem('luz-pc')); } catch (e) { return; }
     this.renderSaved();
     const last = localStorage.getItem('luz-fita');
     const d = this.saved.find(x => x.id === last) || (this.saved.length === 1 && this.saved[0]);
@@ -571,6 +612,125 @@ const RGB3 = ['#ff0000', '#00ff00', '#0000ff'];
 const RGB7 = ['#ff0000', '#ff6a00', '#ffd000', '#00ff00', '#00e5ff', '#0000ff', '#ff00ff'];
 const LAMP_FX = { 0x87: RGB3, 0x88: RGB7, 0x89: RGB3, 0x8a: RGB7, 0x95: 'blink' };
 
+// ---------- som do PC pelo Bluetooth (precisa do pc/smart_lotus_pc.py rodando) ----------
+const PC_SVC = '7d2a0001-5b6e-4c1a-9e3f-1a2b3c4d5e6f';
+const PC_CMD = '7d2a0002-5b6e-4c1a-9e3f-1a2b3c4d5e6f';
+const PC_STATE = '7d2a0003-5b6e-4c1a-9e3f-1a2b3c4d5e6f';
+class PCLink {
+  constructor() {
+    this.device = null; this.cmd = null; this.busy = false; this.pending = new Map();
+    this.vol = 50; this.muted = false; this.dragging = false; this.manual = false;
+    $('pcconn').onclick = () => this.char ? this.disconnect() : this.connect(false);
+    $('pcall').onclick = () => this.connect(true);
+    $('pcvol').oninput = e => { this.dragging = true; this.setVol(+e.target.value); };
+    $('pcvol').onchange = () => { this.dragging = false; };
+    $('pcmute').onclick = () => this.send('mute', 'mute:' + (this.muted ? 0 : 1));
+    $('pcplay').onclick = () => this.send('media', 'play');
+    $('pcnext').onclick = () => this.send('media', 'next');
+    $('pcprev').onclick = () => this.send('media', 'prev');
+    this.auto();
+  }
+  get char() { return this.cmd; }
+  ui(status, name) {
+    $('pcdot').className = 'dot' + (status === 'on' ? ' on' : status === 'wait' ? ' wait' : '');
+    $('pcname').textContent = name;
+    $('pc').classList.toggle('off', status !== 'on');
+    $('pcconn').textContent = status === 'on' ? 'Desconectar' : 'Conectar PC';
+  }
+  async auto() {
+    const id = localStorage.getItem('luz-pc');
+    if (!id || !navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+    try {
+      const d = (await navigator.bluetooth.getDevices()).find(x => x.id === id);
+      if (d) this.attach(d, true);
+    } catch (e) {}
+  }
+  async connect(all) {
+    if (!navigator.bluetooth) return toast('Este navegador não tem Bluetooth web. Use o Chrome.', true);
+    let d;
+    try {
+      d = await navigator.bluetooth.requestDevice(all
+        ? { acceptAllDevices: true, optionalServices: [PC_SVC] }
+        : { filters: [{ services: [PC_SVC] }], optionalServices: [PC_SVC] });
+    } catch (e) {
+      if (e.name !== 'NotFoundError') toast(e.message, true);
+      return;
+    }
+    this.attach(d, false);
+  }
+  async attach(d, quiet) {
+    if (this.device !== d) {
+      this.device = d;
+      d.addEventListener('gattserverdisconnected', () => this.lost());
+    }
+    this.ui('wait', 'conectando…'); this.manual = false; this.opening = true;
+    try {
+      let server = null;
+      for (let i = 0; i < 3 && !server; i++) {
+        try { server = await d.gatt.connect(); } catch (e) { await sleep(700 + i * 500); }
+      }
+      if (!server) throw new Error('O PC não respondeu. Veja se o iniciar.bat está aberto e o Bluetooth do PC ligado.');
+      const svc = await server.getPrimaryService(PC_SVC);
+      this.cmd = await svc.getCharacteristic(PC_CMD);
+      const st = await svc.getCharacteristic(PC_STATE);
+      st.addEventListener('characteristicvaluechanged', e => this.onState(e.target.value));
+      try { await st.startNotifications(); } catch (e) {}
+      this.onState(await st.readValue());
+      localStorage.setItem('luz-pc', d.id);
+      this.opening = false; this.tries = 0;
+      this.ui('on', d.name || 'PC');
+      if (!quiet) toast('PC conectado!');
+    } catch (e) {
+      this.opening = false; this.cmd = null;
+      this.ui('off', quiet ? 'abra o iniciar.bat no PC' : 'não conectado');
+      if (!quiet) toast(e.name === 'NotFoundError' ? 'Esse aparelho não é o Smart Lotus PC. Abra o iniciar.bat no computador.' : e.message, true);
+    }
+  }
+  async lost() {
+    if (this.opening || this.manual) return;
+    this.cmd = null;
+    if ((this.tries = (this.tries || 0) + 1) <= 3) { await sleep(1500); return this.attach(this.device, true); }
+    this.ui('off', 'desconectado');
+  }
+  disconnect() {
+    this.manual = true; this.cmd = null;
+    try { this.device.gatt.disconnect(); } catch (e) {}
+    this.ui('off', 'desconectado');
+  }
+  onState(dv) {
+    try {
+      const j = JSON.parse(new TextDecoder().decode(dv));
+      this.vol = j.v; this.muted = !!j.m;
+      if (!this.dragging) $('pcvol').value = j.v;
+      $('pcv').textContent = this.muted ? 'mudo' : j.v + '%';
+      $('pcmute').classList.toggle('on', this.muted);
+    } catch (e) {}
+  }
+  setVol(v) {
+    this.vol = Math.max(0, Math.min(100, Math.round(v)));
+    $('pcvol').value = this.vol; $('pcv').textContent = this.vol + '%';
+    this.send('vol', 'vol:' + this.vol);
+  }
+  // manda só o último de cada tipo (o slider não engasga)
+  send(key, text) {
+    if (!this.cmd) return toast('Conecte o PC primeiro.', true);
+    this.pending.delete(key); this.pending.set(key + (key === 'media' ? Date.now() : ''), text); this.pump();
+  }
+  async pump() {
+    if (this.busy) return; this.busy = true;
+    try {
+      while (this.pending.size && this.cmd) {
+        const [k, t] = this.pending.entries().next().value; this.pending.delete(k);
+        const data = new TextEncoder().encode(t);
+        await (this.cmd.properties.writeWithoutResponse ? this.cmd.writeValueWithoutResponse(data) : this.cmd.writeValue(data));
+        await sleep(40);
+      }
+    } catch (e) { console.warn(e); }
+    this.busy = false;
+  }
+}
+const pc = new PCLink();
+
 const lights = [new TuyaLight($('dev-0'), 'Lâmpada'), new Light($('dev-1'), 'Fita LED')];
 // alvo: null = as marcadas em "Controlar"; 0 = lâmpada; 1 = fita
 const each = (fn, t = null) => (t === null ? lights.filter(l => l.use) : [lights[t]]).forEach(fn);
@@ -684,6 +844,20 @@ const COLOR_KEYS = Object.keys(COLORS).sort((a, b) => b.length - a.length);
 
 function runVoice(raw) {
   const s = norm(raw);
+  // comandos do PC vêm primeiro ("volume 30" não pode virar brilho 30)
+  if (/\b(volume|som|musica|mudo|pausa|pausar|tocar|proxima|anterior|desmutar)\b/.test(s)) {
+    const n = s.match(/(\d{1,3})/);
+    let did = '';
+    if (/volume|som/.test(s) && n) { pc.setVol(+n[1]); did = 'volume ' + pc.vol + '%'; }
+    else if (/(aumenta|aumentar|mais alto|sobe)/.test(s)) { pc.setVol(pc.vol + 15); did = 'volume ' + pc.vol + '%'; }
+    else if (/(abaixa|abaixar|diminui|diminuir|mais baixo)/.test(s)) { pc.setVol(pc.vol - 15); did = 'volume ' + pc.vol + '%'; }
+    else if (/desmutar|tirar (o )?mudo/.test(s)) { pc.send('mute', 'mute:0'); did = 'som ligado'; }
+    else if (/mudo|mutar/.test(s)) { pc.send('mute', 'mute:1'); did = 'mudo'; }
+    else if (/proxima/.test(s)) { pc.send('media', 'next'); did = 'próxima música'; }
+    else if (/anterior|volta/.test(s)) { pc.send('media', 'prev'); did = 'música anterior'; }
+    else if (/pausa|pausar|tocar|play|continua/.test(s)) { pc.send('media', 'play'); did = 'tocar/pausar'; }
+    if (did) { if (pc.cmd) toast('✓ PC: ' + did); return; }
+  }
   let t = null;
   if (/\blampada\b/.test(s) && !/\b(fita|led)\b/.test(s)) t = 0;
   else if (/\b(fita|led)\b/.test(s) && !/\blampada\b/.test(s)) t = 1;

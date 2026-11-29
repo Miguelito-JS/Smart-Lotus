@@ -1,3 +1,14 @@
-bless>=0.2.6
+# dependências do bless no Windows com Python 3.12+ (o bless do PyPI ainda pede o bleak_winrt antigo)
+bleak>=1.1.1
+coloredlogs
+pywin32
+pysetupdi @ https://github.com/gwangyi/pysetupdi/archive/refs/heads/master.zip
+winrt-Windows.Devices.Bluetooth==3.1
+winrt-Windows.Devices.Bluetooth.Advertisement==3.1
+winrt-Windows.Devices.Bluetooth.GenericAttributeProfile==3.1
+winrt-Windows.Devices.Enumeration==3.1
+winrt-Windows.Foundation==3.1
+winrt-Windows.Foundation.Collections==3.1
+winrt-Windows.Storage.Streams==3.1
 pycaw>=20240210
 comtypes>=1.2

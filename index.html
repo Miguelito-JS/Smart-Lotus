@@ -26,7 +26,7 @@
   .pw{margin-left:auto;width:46px;height:26px;border-radius:13px;padding:0;border:1px solid var(--line);background:#2a2247;position:relative;flex:none;transition:background .2s}
   .pw i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#9a90c0;transition:transform .2s,background .2s}
   .pw.on{background:var(--c);border-color:transparent}
-  .pw.on i{transform:translateX(20px);background:#fff}
+  .pw.on i{transform:translateX(20px);background:var(--on-c,#fff)}
   .dot{width:9px;height:9px;border-radius:50%;background:#555;flex:none}
   .dot.on{background:var(--ok);box-shadow:0 0 8px var(--ok)}
   .dot.wait{background:#eab308}
@@ -39,7 +39,7 @@
   label.chk input[type=checkbox]{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:#0f0b1f;margin:0;flex:none;display:grid;place-items:center;cursor:pointer;transition:.15s}
   label.chk input[type=checkbox]::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff;transform:scale(0);transition:transform .15s}
   label.chk input[type=checkbox]:checked{background:var(--c);border-color:var(--c);box-shadow:0 0 8px color-mix(in srgb,var(--c) 60%,transparent)}
-  label.chk input[type=checkbox]:checked::after{transform:scale(1)}
+  label.chk input[type=checkbox]:checked::after{transform:scale(1);background:var(--on-c,#fff)}
   label.chk{cursor:pointer}
   /* "Opções ▾" e "Instruções ▾" */
   details.more summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#0f0b1f;user-select:none}

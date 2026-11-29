@@ -69,11 +69,11 @@
   .media{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
   .media button{display:grid;place-items:center;padding:12px}
   #pcplay{background:var(--c);border-color:transparent;color:var(--on-c,#fff)}
-  .media2{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px}
-  .media2 button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 6px;font-size:13px;font-weight:600}
+  .media2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .media2 button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 4px;font-size:12px;font-weight:600;line-height:1.1}
   .media2 svg{width:20px;height:20px;flex:none}
   .seek{position:relative}
-  .seek b{font-size:11px;font-weight:700}
+  .seek b{font-size:12px;font-weight:700}
   #pcskip{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:12px}
   #pcskip svg{width:20px;height:20px}
   .pc.off .ctl{opacity:.4;pointer-events:none}
@@ -251,9 +251,10 @@
       <button id="pcnext" aria-label="Próxima"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
     </div>
     <div class="media2 ctl">
-      <button id="pcback" class="seek" aria-label="Voltar 10 segundos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><b>10s</b></button>
-      <button id="pcnextep" aria-label="Próximo episódio"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>Próx. episódio</button>
-      <button id="pcfwd" class="seek" aria-label="Avançar 10 segundos"><b>10s</b><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg></button>
+      <button id="pcback" class="seek" aria-label="Voltar 10 segundos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/></svg><b>-10s</b></button>
+      <button id="pcprevep" aria-label="Episódio anterior"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20 18l-8.5-6L20 6v12zM11 6v12l-8.5-6L11 6z"/></svg>Ep. anterior</button>
+      <button id="pcnextep" aria-label="Próximo episódio"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>Próx. ep.</button>
+      <button id="pcfwd" class="seek" aria-label="Avançar 10 segundos"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1l5 5-5 5V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/></svg><b>+10s</b></button>
     </div>
     <button id="pcskip" class="ctl"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>Pular anúncio / abertura</button>
     <div class="acts">
@@ -266,9 +267,9 @@
       <div><b>3.</b> Dê dois cliques no <b>iniciar.bat</b>. Na 1ª vez ele instala o que precisa. Deixe a janela aberta.</div>
       <div><b>4.</b> Aqui no app, toque em <b>Conectar PC</b> e escolha o seu computador na lista. Depois ele reconecta sozinho.</div>
       <div><b>Pular anúncio / abertura:</b> o PC procura na tela um botão "Pular", "Pular anúncio", "Pular abertura" ou "Skip Intro" (YouTube, Netflix, Crunchyroll, Disney+…) e clica nele. Só funciona quando o botão já apareceu no vídeo.</div>
-      <div><b>10s e próximo episódio:</b> as teclas vão para a janela que está na frente no PC, então deixe o vídeo (navegador) selecionado. No YouTube ele usa J/L (10s) e Shift+N (próximo vídeo).</div>
+      <div><b>10s e episódios:</b> as teclas vão para a janela que está na frente no PC, então deixe o vídeo (navegador) selecionado. No YouTube ele usa J/L (10s) e Shift+N / Shift+P (próximo e anterior). Onde não existe botão de episódio anterior (ex.: Netflix), ele volta a página do navegador.</div>
       <div><b>Ligar junto com o Windows:</b> aperte Win+R, digite <b>shell:startup</b> e cole lá um atalho do iniciar.bat.</div>
-      <div><b>Voz:</b><div class="cmds"><span>volume 30</span><span>aumentar volume</span><span>abaixar volume</span><span>mudo</span><span>pausar música</span><span>próxima música</span><span>música anterior</span><span>pular anúncio</span><span>pular abertura</span><span>próximo episódio</span><span>avançar 10 segundos</span><span>voltar 10 segundos</span></div></div>
+      <div><b>Voz:</b><div class="cmds"><span>volume 30</span><span>aumentar volume</span><span>abaixar volume</span><span>mudo</span><span>pausar música</span><span>próxima música</span><span>música anterior</span><span>pular anúncio</span><span>pular abertura</span><span>próximo episódio</span><span>episódio anterior</span><span>avançar 10 segundos</span><span>voltar 10 segundos</span></div></div>
     </div></details>
   </section>
 
@@ -653,6 +654,7 @@ class PCLink {
     $('pcprev').onclick = () => this.send('media', 'prev');
     $('pcback').onclick = () => this.send('media', 'back');
     $('pcfwd').onclick = () => this.send('media', 'fwd');
+    $('pcprevep').onclick = () => { this.send('media', 'prevep'); toast('Voltando episódio…'); };
     $('pcnextep').onclick = () => { this.send('media', 'nextep'); toast('Procurando próximo episódio…'); };
     $('pcskip').onclick = () => { this.send('media', 'skip'); toast('Procurando botão de pular…'); };
     this.lastK = null;
@@ -884,6 +886,7 @@ function runVoice(raw) {
     else if (/(abaixa|abaixar|diminui|diminuir|mais baixo)/.test(s)) { pc.setVol(pc.vol - 15); did = 'volume ' + pc.vol + '%'; }
     else if (/desmutar|tirar (o )?mudo/.test(s)) { pc.send('mute', 'mute:0'); did = 'som ligado'; }
     else if (/mudo|mutar/.test(s)) { pc.send('mute', 'mute:1'); did = 'mudo'; }
+    else if (/episodio anterior|voltar (o )?episodio|video anterior|ep anterior/.test(s)) { pc.send('media', 'prevep'); did = 'episódio anterior'; }
     else if (/episodio|proximo video/.test(s)) { pc.send('media', 'nextep'); did = 'próximo episódio'; }
     else if (/(avanca|avancar|adianta|adiantar|pra frente)/.test(s)) { pc.send('media', 'fwd'); did = '+10 segundos'; }
     else if (/(volta|voltar|retrocede|regredir|pra tras)/.test(s) && /segundo|10|dez/.test(s)) { pc.send('media', 'back'); did = '-10 segundos'; }

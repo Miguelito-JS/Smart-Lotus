@@ -68,9 +68,13 @@ SKIP_RE = (r"(?i)^\s*(pular|ignorar|skip|saltar)\b(?!.*(navega|navigation|conte[
 NEXT_RE = (r"(?i)pr[oó]ximo epis[oó]dio|next episode|pr[oó]x\. epis|assistir (o )?pr[oó]ximo"
            r"|play next|^\s*pr[oó]xim[oa]\b|^\s*next\b(?!.*(slide|page|p[aá]gina))")
 
+# botão de episódio anterior (Crunchyroll, Prime, Max e outros que têm)
+PREV_RE = (r"(?i)epis[oó]dio anterior|previous episode|ep\. anterior"
+           r"|^\s*anterior\b|^\s*previous\b(?!.*(slide|page|p[aá]gina))")
+
 _result = {"k": 0, "r": ""}
 
-VK_LEFT, VK_RIGHT, VK_SHIFT = 0x25, 0x27, 0x10
+VK_LEFT, VK_RIGHT, VK_SHIFT, VK_ALT = 0x25, 0x27, 0x10, 0x12
 
 _local = threading.local()
 
@@ -112,15 +116,16 @@ def janela_da_frente():
     return buf.value
 
 
-def tecla(vk, shift=False):
+def tecla(vk, shift=False, alt=False):
     user32 = ctypes.windll.user32
     ext = 1 if vk in (VK_LEFT, VK_RIGHT) else 0  # setas precisam da flag de tecla estendida
-    if shift:
-        user32.keybd_event(VK_SHIFT, 0, 0, 0)
+    mods = ([VK_SHIFT] if shift else []) + ([VK_ALT] if alt else [])
+    for m in mods:
+        user32.keybd_event(m, 0, 0, 0)
     user32.keybd_event(vk, 0, ext, 0)
     user32.keybd_event(vk, 0, ext | 2, 0)
-    if shift:
-        user32.keybd_event(VK_SHIFT, 0, 2, 0)
+    for m in reversed(mods):
+        user32.keybd_event(m, 0, 2, 0)
 
 
 def pular_segundos(frente):
@@ -141,6 +146,18 @@ def proximo_episodio():
         tecla(ord("N"), shift=True)  # atalho do YouTube para o próximo vídeo
         return "próximo vídeo do YouTube"
     return "não achei botão de próximo episódio"
+
+
+def episodio_anterior():
+    r = clicar_botao(PREV_RE, "episódio anterior")
+    if r.startswith("cliquei"):
+        return r
+    if "youtube" in janela_da_frente().lower():
+        tecla(ord("P"), shift=True)  # vídeo anterior da playlist no YouTube
+        return "vídeo anterior do YouTube"
+    # Netflix e outros não têm botão de voltar episódio: volta a página do navegador
+    tecla(VK_LEFT, alt=True)
+    return "voltei para a página anterior"
 
 
 def skip_button():
@@ -191,6 +208,10 @@ def run_command(text):
         print(_result["r"])
     elif text == "nextep":
         _result["r"] = proximo_episodio()
+        _result["k"] += 1
+        print(_result["r"])
+    elif text == "prevep":
+        _result["r"] = episodio_anterior()
         _result["k"] += 1
         print(_result["r"])
     elif text == "fwd":

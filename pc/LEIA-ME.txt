@@ -1,4 +1,4 @@
-SMART LOTUS PC - controle o som do seu PC pelo app Smart Lotus
+SMART LOTUS PC - controle as midias do seu PC pelo app Smart Lotus
 
 1. Instale o Python 3.13 (python.org) marcando "Add python.exe to PATH".
 2. Extraia esta pasta em qualquer lugar (ex.: Documentos).

@@ -74,6 +74,14 @@
   .media2 svg{width:20px;height:20px;flex:none}
   .seek{position:relative}
   .seek b{font-size:12px;font-weight:700}
+  .dl{display:flex;flex-direction:column;gap:12px}
+  .dl .row{display:flex;align-items:center;gap:12px}
+  .dl .ic{width:44px;height:44px;border-radius:12px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+  .dl .ic svg{width:22px;height:22px}
+  .dl h3{margin:0;font-size:16px}
+  .dl p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+  #pcdl{display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;font-weight:700;padding:14px;border-radius:14px;background:var(--c);color:var(--on-c,#fff)}
+  #pcdl svg{width:20px;height:20px}
   #pcskip{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;padding:12px}
   #pcskip svg{width:20px;height:20px}
   .pc.off .ctl{opacity:.4;pointer-events:none}
@@ -263,13 +271,28 @@
     </div>
     <details class="more"><summary>Como ligar no PC</summary><div class="body help">
       <div><b>1.</b> Instale o <b>Python</b> no PC (python.org) marcando <b>"Add Python to PATH"</b>.</div>
-      <div><b>2.</b> Baixe a pasta <b>pc</b> do repositório Smart-Lotus no GitHub.</div>
+      <div><b>2.</b> Baixe o <b>Smart Lotus PC</b> no fim desta página (<a href="#download" style="color:var(--c)">Baixar para Windows</a>) e extraia.</div>
       <div><b>3.</b> Dê dois cliques no <b>iniciar.bat</b>. Na 1ª vez ele instala o que precisa. Deixe a janela aberta.</div>
       <div><b>4.</b> Aqui no app, toque em <b>Conectar PC</b> e escolha o seu computador na lista. Depois ele reconecta sozinho.</div>
       <div><b>Pular anúncio / abertura:</b> o PC procura na tela um botão "Pular", "Pular anúncio", "Pular abertura" ou "Skip Intro" (YouTube, Netflix, Crunchyroll, Disney+…) e clica nele. Só funciona quando o botão já apareceu no vídeo.</div>
       <div><b>10s e episódios:</b> as teclas vão para a janela que está na frente no PC, então deixe o vídeo (navegador) selecionado. No YouTube ele usa J/L (10s) e Shift+N / Shift+P (próximo e anterior). Onde não existe botão de episódio anterior (ex.: Netflix), ele volta a página do navegador.</div>
       <div><b>Ligar junto com o Windows:</b> aperte Win+R, digite <b>shell:startup</b> e cole lá um atalho do iniciar.bat.</div>
       <div><b>Voz:</b><div class="cmds"><span>volume 30</span><span>aumentar volume</span><span>abaixar volume</span><span>mudo</span><span>pausar música</span><span>próxima música</span><span>música anterior</span><span>pular anúncio</span><span>pular abertura</span><span>próximo episódio</span><span>episódio anterior</span><span>avançar 10 segundos</span><span>voltar 10 segundos</span></div></div>
+    </div></details>
+  </section>
+
+  <section class="card dl" id="download">
+    <div class="row">
+      <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg></span>
+      <div><h3>Smart Lotus PC</h3><p>Programa para Windows que deixa o app mexer no som do seu PC</p></div>
+    </div>
+    <a id="pcdl" href="Smart-Lotus-PC.zip" download><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16"/></svg>Baixar para Windows (.zip)</a>
+    <details class="more"><summary>Como instalar</summary><div class="body help">
+      <div><b>1.</b> Instale o <b>Python 3.13</b> (python.org) marcando <b>"Add python.exe to PATH"</b>.</div>
+      <div><b>2.</b> Baixe o zip acima no PC e extraia a pasta <b>Smart Lotus PC</b>.</div>
+      <div><b>3.</b> Dê dois cliques no <b>iniciar.bat</b>. Se o Windows avisar, clique em <b>Mais informações → Executar assim mesmo</b>. Deixe a janela aberta.</div>
+      <div><b>4.</b> Aqui no app, no card <b>Som do PC</b>, toque em <b>Conectar PC</b>.</div>
+      <div>O PC precisa ter <b>Bluetooth</b> (ou um adaptador USB).</div>
     </div></details>
   </section>
 

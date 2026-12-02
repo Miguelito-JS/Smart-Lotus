@@ -1,0 +1,10 @@
+SMART LOTUS PC - controle o som do seu PC pelo app Smart Lotus
+
+1. Instale o Python 3.13 (python.org) marcando "Add python.exe to PATH".
+2. Extraia esta pasta em qualquer lugar (ex.: Documentos).
+3. De dois cliques em iniciar.bat. Se o Windows avisar, clique em "Mais informacoes" > "Executar assim mesmo".
+   Na 1a vez ele instala o que precisa. Deixe a janela aberta.
+4. No app Smart Lotus, toque em "Conectar PC" e escolha o seu computador.
+
+Ligar junto com o Windows: Win+R, digite shell:startup e cole la um atalho do iniciar.bat.
+O PC precisa ter Bluetooth (ou um adaptador USB Bluetooth).
